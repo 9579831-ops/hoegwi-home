@@ -2867,19 +2867,21 @@ const RK={"url":"https://hukvqebnwgmrrvgbbnkl.supabase.co","key":"sb_publishable
 const q=new URLSearchParams(location.search);if(q.get('me')==='1')ls.s(NK,'1');if(q.get('me')==='0')ls.s(NK,'0');
 const off=()=>ls.g(NK)==='1'||ls.g(NK)===null&&(navigator.globalPrivacyControl===true||navigator.doNotTrack==='1');
 if(RK.url){
-  let vid=ls.g(VK),acc=0,at=performance.now(),touch=at,sent=0,played=false,opened=false;
+  let vid=ls.g(VK),acc=0,at=performance.now(),touch=at,sent=0,played=false,opened=false,early=0;
   if(!/^[0-9a-f-]{36}$/.test(vid||'')){vid=crypto.randomUUID?.()||'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16))}
   const ua=navigator.userAgent,src=/Instagram/i.test(ua)?'insta':/Barcelona/i.test(ua)?'threads':/KAKAOTALK/i.test(ua)?'kakao':matchMedia('(display-mode: standalone)').matches||navigator.standalone?'app':'web';
   const place=()=>{try{if(!S)return{};const m=modeOf(S);return{p_mode:m,p_ch:m==='cp'?S.ch||0:0,p_mon:S.t||0,p_lv:lvNow(),p_done:!!S.over}}catch{return{}}};
-  function ping(ev,sec=0){if(off())return;ls.s(VK,vid);sent=performance.now();
-    fetch(`${RK.url}/rest/v1/rpc/hg_ping`,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:RK.key},body:JSON.stringify({p_vid:vid,p_ev:ev,p_sec:sec,p_src:src,...place()})}).then(r=>{if(!r.ok)throw 0}).catch(()=>{acc=Math.min(80,acc+sec)})}
-  const flush=()=>{const n=Math.round(acc);if(n>=1&&opened){acc=0;ping('beat',Math.min(n,90))}};
+  /* 화면을 닫는 순간에도 빠지지 않게, 미리 묻는 절차가 없는 단순한 모양으로 보낸다 */
+  function ping(ev,sec=0,bye){if(off())return;ls.s(VK,vid);sent=performance.now();const to=`${RK.url}/rest/v1/rpc/hg_ping?apikey=${RK.key}`,b=new URLSearchParams({p_vid:vid,p_ev:ev,p_sec:sec,p_src:src,...place()});
+    if(bye&&navigator.sendBeacon?.(to,b))return;
+    fetch(to,{method:'POST',keepalive:true,body:b}).then(r=>{if(!r.ok)throw 0}).catch(()=>{acc=Math.min(80,acc+sec)})}
+  const flush=bye=>{const n=Math.round(acc);if(n>=1&&opened){acc=0;ping('beat',Math.min(n,90),bye)}};
   /* 화면이 켜져 있고 3분 안에 만진 적이 있을 때만 시간을 더한다 */
   const tick=()=>{const n=performance.now(),d=(n-at)/1000;at=n;if(document.visibilityState==='visible'&&n-touch<180000)acc+=Math.min(d,6);
-    if(!opened&&document.visibilityState==='visible'){opened=true;ping('open')}else if(S&&!played&&opened){played=true;ping('play')}else if(acc>=60||acc>=15&&n-sent>=60000)flush()};
+    if(!opened&&document.visibilityState==='visible'){opened=true;ping('open')}else if(S&&!played&&opened){played=true;ping('play')}else if(acc>=60||acc>=15&&(n-sent>=60000||!early)){early=1;flush()}};
   setInterval(tick,5000);setTimeout(tick,1500);
   for(const e of['pointerdown','keydown','scroll'])addEventListener(e,()=>{touch=performance.now()},{passive:true,capture:true});
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tick();flush()}else{at=touch=performance.now()}});addEventListener('pagehide',()=>{tick();flush()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tick();flush(1)}else{at=touch=performance.now()}});addEventListener('pagehide',()=>{tick();flush(1)});
   window.cntNote=()=>`<p class="fin cnt">이용 횟수와 시간을 익명으로 세요. <button type="button" data-cnt>${off()?'다시 켜기':'끄기'}</button></p>`;
   addEventListener('click',e=>{const b=e.target.closest?.('[data-cnt]');if(!b)return;e.stopPropagation();e.preventDefault();const on=off();ls.s(NK,on?'0':'1');if(!on){try{localStorage.removeItem(VK)}catch{}acc=0}b.textContent=on?'끄기':'다시 켜기';toast(on?'이용 횟수를 다시 세요':'이제 이 기기는 세지 않아요')},true);
 }}
